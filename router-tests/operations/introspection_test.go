@@ -136,6 +136,30 @@ func TestIntrospection(t *testing.T) {
 		})
 	})
 
+	t.Run("Include deprecated fields for a literal includeDeprecated beside another variable", func(t *testing.T) {
+		t.Parallel()
+
+		testenv.Run(t, &testenv.Config{}, func(t *testing.T, xEnv *testenv.Environment) {
+			res := xEnv.MakeGraphQLRequestOK(testenv.GraphQLRequest{
+				Query:     `query ($typeName: String!) { __type(name: $typeName) { fields(includeDeprecated: true) { name isDeprecated } } }`,
+				Variables: json.RawMessage(`{"typeName":"Details"}`),
+			})
+			require.Contains(t, res.Body, `{"name":"middlename","isDeprecated":true}`)
+		})
+	})
+
+	t.Run("Include deprecated fields for a renamed includeDeprecated variable", func(t *testing.T) {
+		t.Parallel()
+
+		testenv.Run(t, &testenv.Config{}, func(t *testing.T, xEnv *testenv.Environment) {
+			res := xEnv.MakeGraphQLRequestOK(testenv.GraphQLRequest{
+				Query:     `query ($withDeprecated: Boolean) { __type(name: "Details") { fields(includeDeprecated: $withDeprecated) { name isDeprecated } } }`,
+				Variables: json.RawMessage(`{"withDeprecated":true}`),
+			})
+			require.Contains(t, res.Body, `{"name":"middlename","isDeprecated":true}`)
+		})
+	})
+
 	t.Run("Return correct introspection result from feature flag schema", func(t *testing.T) {
 		t.Parallel()
 
